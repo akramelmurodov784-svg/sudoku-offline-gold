@@ -16,30 +16,71 @@ jobs:
           node-version: '20'
 
       - name: Setup Java
+        id: setup-java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
       - name: Build TWA & APK
+        env:
+          JAVA_HOME: ${{ steps.setup-java.outputs.path }}
         run: |
           mkdir -p android-build
           cd android-build
-          yes | bubblewrap init --manifest=https://akramelmurodov784-svg.github.io/sudoku-offline-gold/manifest.json
-          node -e '
-            const fs = require("fs");
-            const p = "twa-manifest.json";
-            const m = JSON.parse(fs.readFileSync(p, "utf8"));
-            m.packageId = "com.akramelmurodov784.sudokuofflinegold";
-            m.name = "Sudoku Offline: No Ads Gold";
-            m.launcherName = "Sudoku Gold";
-            m.orientation = "landscape";
-            fs.writeFileSync(p, JSON.stringify(m, null, 2));
-          '
-          yes | bubblewrap update
+
+          cat <<'EOF' > twa-manifest.json
+          {
+            "packageId": "com.akramelmurodov784.sudokuofflinegold",
+            "host": "akramelmurodov784-svg.github.io",
+            "name": "Sudoku Offline: No Ads Gold",
+            "launcherName": "Sudoku Gold",
+            "display": "standalone",
+            "orientation": "landscape",
+            "themeColor": "#D4AF37",
+            "navigationColor": "#000000",
+            "navigationColorDark": "#000000",
+            "navigationDividerColor": "#000000",
+            "navigationDividerColorDark": "#000000",
+            "backgroundColor": "#000000",
+            "enableNotifications": false,
+            "startUrl": "/sudoku-offline-gold/",
+            "iconUrl": "https://akramelmurodov784-svg.github.io/sudoku-offline-gold/icon.png",
+            "splashScreenFadeOutDuration": 300,
+            "signingKey": {
+              "path": "./android.keystore",
+              "alias": "android"
+            },
+            "appVersionName": "1.0.0",
+            "appVersionCode": 1,
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "https://akramelmurodov784-svg.github.io/sudoku-offline-gold/manifest.json",
+            "fallbackType": "customtabs",
+            "features": {},
+            "alphaDependencies": {
+              "enabled": false
+            },
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "isMetaQuest": false,
+            "minSdkVersion": 21,
+            "orientationLock": "landscape"
+          }
+          EOF
+
+          keytool -genkeypair -v -keystore android.keystore -alias android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android123 -keypass android123 \
+            -dname "CN=Sudoku Gold, OU=Dev, O=Nyxel, L=Tashkent, ST=UZ, C=UZ"
+
+          bubblewrap update --skipPwaValidation --jdkPath="$JAVA_HOME" --androidSdkPath="$ANDROID_HOME"
           ./gradlew assembleRelease
 
       - name: Upload APK
