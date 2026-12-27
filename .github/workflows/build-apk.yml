@@ -1,0 +1,49 @@
+name: Build Sudoku Gold APK (Landscape)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Bubblewrap
+        run: npm install -g @bubblewrap/cli
+
+      - name: Build TWA & APK
+        run: |
+          mkdir -p android-build
+          cd android-build
+          yes | bubblewrap init --manifest=https://akramelmurodov784-svg.github.io/sudoku-offline-gold/manifest.json
+          node -e '
+            const fs = require("fs");
+            const p = "twa-manifest.json";
+            const m = JSON.parse(fs.readFileSync(p, "utf8"));
+            m.packageId = "com.akramelmurodov784.sudokuofflinegold";
+            m.name = "Sudoku Offline: No Ads Gold";
+            m.launcherName = "Sudoku Gold";
+            m.orientation = "landscape";
+            fs.writeFileSync(p, JSON.stringify(m, null, 2));
+          '
+          yes | bubblewrap update
+          ./gradlew assembleRelease
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sudoku-offline-gold-landscape-apk
+          path: android-build/app/build/outputs/apk/release/*.apk
