@@ -25,7 +25,7 @@ jobs:
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
-      - name: Build TWA & APK
+      - name: Build TWA & Signed APK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
@@ -88,10 +88,29 @@ jobs:
             -dname "CN=Sudoku Gold, OU=Dev, O=Nyxel, L=Tashkent, ST=UZ, C=UZ"
 
           printf "n\n" | bubblewrap update --skipPwaValidation --jdkPath="$JDK_DIR" --androidSdkPath="$ANDROID_HOME"
+
+          BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
           ./gradlew assembleRelease
 
-      - name: Upload APK
+          UNSIGNED_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          ALIGNED_APK="app/build/outputs/apk/release/app-release-aligned.apk"
+          SIGNED_APK="app/build/outputs/apk/release/sudoku-offline-gold-signed.apk"
+
+          "$BUILD_TOOLS_DIR/zipalign" -p -f 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks android.keystore \
+            --ks-key-alias android \
+            --ks-pass pass:android123 \
+            --key-pass pass:android123 \
+            --out "$SIGNED_APK" \
+            "$ALIGNED_APK"
+
+          ./gradlew bundleRelease
+
+      - name: Upload Signed APK & AAB
         uses: actions/upload-artifact@v4
         with:
-          name: sudoku-offline-gold-landscape-apk
-          path: android-build/app/build/outputs/apk/release/*.apk
+          name: sudoku-offline-gold-landscape-release
+          path: |
+            android-build/app/build/outputs/apk/release/sudoku-offline-gold-signed.apk
+            android-build/app/build/outputs/bundle/release/*.aab
