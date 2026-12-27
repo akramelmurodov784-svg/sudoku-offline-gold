@@ -22,15 +22,13 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
       - name: Build TWA & APK
         env:
           JAVA_HOME: ${{ steps.setup-java.outputs.path }}
+          ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
           mkdir -p android-build
           cd android-build
@@ -87,4 +85,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sudoku-offline-gold-landscape-apk
-          path: android-build/app/build/outputs/apk/release/*.apk
+          path: android-build/app/build/outputs/apk/release/*.apkʼ
