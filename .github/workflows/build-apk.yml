@@ -27,10 +27,19 @@ jobs:
 
       - name: Build TWA & APK
         env:
-          JAVA_HOME: ${{ steps.setup-java.outputs.path }}
           ANDROID_HOME: /usr/local/lib/android/sdk
         run: |
-          mkdir -p android-build
+          mkdir -p android-build ~/.bubblewrap
+          JDK_DIR="$(dirname "$(dirname "$(readlink -f "$(which java)")")")"
+          echo "Using JDK_DIR=$JDK_DIR"
+
+          cat <<EOF > ~/.bubblewrap/config.json
+          {
+            "jdkPath": "$JDK_DIR",
+            "androidSdkPath": "$ANDROID_HOME"
+          }
+          EOF
+
           cd android-build
 
           cat <<'EOF' > twa-manifest.json
@@ -78,11 +87,11 @@ jobs:
             -storepass android123 -keypass android123 \
             -dname "CN=Sudoku Gold, OU=Dev, O=Nyxel, L=Tashkent, ST=UZ, C=UZ"
 
-          bubblewrap update --skipPwaValidation --jdkPath="$JAVA_HOME" --androidSdkPath="$ANDROID_HOME"
+          printf "n\n" | bubblewrap update --skipPwaValidation --jdkPath="$JDK_DIR" --androidSdkPath="$ANDROID_HOME"
           ./gradlew assembleRelease
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: sudoku-offline-gold-landscape-apk
-          path: android-build/app/build/outputs/apk/release/*.apkʼ
+          path: android-build/app/build/outputs/apk/release/*.apk
