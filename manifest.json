@@ -1,0 +1,19 @@
+{
+  "name": "Sudoku Offline: No Ads Gold",
+  "short_name": "Sudoku Gold",
+  "description": "100% offline, ad-free Sudoku game — Aurum Edition.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090B0E",
+  "theme_color": "#090B0E",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
